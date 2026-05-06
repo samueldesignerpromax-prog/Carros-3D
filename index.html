@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Racing Cruise - Selecione a Dificuldade</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: pan-x;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Courier New', monospace;
+            background: linear-gradient(135deg, #0a0a2a 0%, #1a1a3e 100%);
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .ui-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .score-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            padding: 12px 20px;
+            border-radius: 25px;
+            color: #ffd700;
+            font-weight: bold;
+            font-size: 20px;
+            font-family: monospace;
+            border: 1px solid #ffd700;
+            pointer-events: auto;
+        }
+
+        .coin-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            padding: 12px 20px;
+            border-radius: 25px;
+            color: #ffaa00;
+            font-weight: bold;
+            font-size: 20px;
+            font-family: monospace;
+            border: 1px solid #ffaa00;
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .coin-panel::before {
+            content: "🪙";
+            font-size: 24px;
+        }
+
+        .speed-panel {
+            position: absolute;
+            bottom: 80px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            padding: 10px 18px;
+            border-radius: 20px;
+            color: #00ff88;
+            font-weight: bold;
+            font-size: 18px;
+            font-family: monospace;
+            border: 1px solid #00ff88;
+            text-align: center;
+        }
+
+        .multiplier-panel {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            padding: 8px 20px;
+            border-radius: 30px;
+            color: #ff6600;
+            font-weight: bold;
+            font-size: 18px;
+            font-family: monospace;
+            border: 1px solid #ff6600;
+            text-align: center;
+            white-space: nowrap;
+            pointer-events: auto;
+        }
+
+        .difficulty-badge {
+            position: absolute;
+            bottom: 80px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            padding: 8px 15px;
+            border-radius: 20px;
+            color: #fff;
+            font-weight: bold;
+            font-size: 14px;
+            font-family: monospace;
+            border: 1px solid #ffd700;
+            pointer-events: auto;
+        }
+
+        .controls-info {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            padding: 8px;
+            color: white;
+            font-size: 12px;
+            font-family: monospace;
+            pointer-events: none;
+        }
+
+        .touch-area {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 150px;
+            pointer-events: auto;
+            z-index: 20;
+            display: flex;
+            justify-content: space-between;
+            padding: 20px;
+        }
+
+        .touch-btn {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(15px);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            border-radius: 60px;
+            width: 80px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: all 0.1s;
+            pointer-events: auto;
+            touch-action: manipulation;
+        }
+
+        .touch-btn:active {
+            transform: scale(0.95);
+            background: rgba(255, 215, 0, 0.5);
+            border-color: #ffd700;
+        }
+
+        /* Telas de seleção */
+        .difficulty-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0a0a2a 0%, #1a1a3e 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            pointer-events: auto;
+        }
+
+        .difficulty-box {
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(20px);
+            padding: 30px 25px;
+            border-radius: 40px;
+            text-align: center;
+            color: white;
+            margin: 20px;
+            max-width: 500px;
+            width: 100%;
+            animation: slideUp 0.4s;
+        }
+
+        .difficulty-box h1 {
+            font-size: 36px;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #ffd700, #ff6600);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .difficulty-box p {
+            font-size: 14px;
+            margin-bottom: 25px;
+            opacity: 0.8;
+        }
+
+        .difficulty-options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .difficulty-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 60px;
+            padding: 18px 20px;
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            touch-action: manipulation;
+        }
+
+        .difficulty-btn:active {
+            transform: scale(0.98);
+        }
+
+        .difficulty-btn.easy {
+            border-color: #00ff88;
+            color: #00ff88;
+        }
+        .difficulty-btn.easy:hover, .difficulty-btn.easy:active {
+            background: rgba(0, 255, 136, 0.2);
+        }
+
+        .difficulty-btn.medium {
+            border-color: #ffd700;
+            color: #ffd700;
+        }
+        .difficulty-btn.medium:hover, .difficulty-btn.medium:active {
+            background: rgba(255, 215, 0, 0.2);
+        }
+
+        .difficulty-btn.hard {
+            border-color: #ff4444;
+            color: #ff4444;
+        }
+        .difficulty-btn.hard:hover, .difficulty-btn.hard:active {
+            background: rgba(255, 68, 68, 0.2);
+        }
+
+        .difficulty-desc {
+            font-size: 14px;
+            opacity: 0.7;
+        }
+
+        .game-over-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            pointer-events: auto;
+            animation: fadeIn 0.3s;
+        }
+
+        .game-over-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px 30px;
+            border-radius: 30px;
+            text-align: center;
+            color: white;
+            margin: 20px;
+            animation: slideUp 0.4s;
+        }
+
+        .game-over-box h1 {
+            font-size: 36px;
+            margin-bottom: 20px;
+            color: #ff4444;
+        }
+
+        .game-over-box p {
+            font-size: 18px;
+            margin: 10px 0;
+        }
+
+        .restart-btn, .menu-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 16px;
+            margin-top: 15px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+            width: 100%;
+            margin: 10px 5px;
+        }
+
+        .menu-btn {
+            background: #ff6600;
+        }
+
+        .restart-btn:active, .menu-btn:active {
+            transform: scale(0.95);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @media (max-width: 768px) {
+            .touch-btn {
+                width: 70px;
+                height: 70px;
+                font-size: 35px;
+            }
+            
+            .score-panel, .coin-panel {
+                top: 10px;
+                padding: 8px 15px;
+                font-size: 16px;
+            }
+            
+            .coin-panel::before {
+                font-size: 18px;
+            }
+            
+            .speed-panel {
+                bottom: 70px;
+                right: 10px;
+                padding: 6px 12px;
+                font-size: 14px;
+            }
+            
+            .multiplier-panel {
+                top: 10px;
+                font-size: 14px;
+                padding: 6px 15px;
+            }
+            
+            .difficulty-btn {
+                padding: 14px 16px;
+                font-size: 18px;
+            }
+            
+            .difficulty-box h1 {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="ui-container" style="display: none;" id="uiContainer">
+        <div class="coin-panel">
+            <span id="coins">0</span>
+        </div>
+        <div class="score-panel">
+            🏆 <span id="score">0</span>
+        </div>
+        <div class="multiplier-panel" id="multiplierPanel">
+            ✨ MULTIPLICADOR: x<span id="multiplier">1</span>
+        </div>
+        <div class="speed-panel">
+            ⚡ <span id="speed">0</span> km/h
+        </div>
+        <div class="difficulty-badge" id="difficultyBadge">
+            🎮 FÁCIL
+        </div>
+        <div class="controls-info">
+            👆 Toque nos botões ◀ ▶ | Colete 🪙 para multiplicar pontos!
+        </div>
+    </div>
+    <div class="touch-area" style="display: none;" id="touchArea">
+        <div class="touch-btn" id="leftBtn">◀</div>
+        <div class="touch-btn" id="rightBtn">▶</div>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+
+        // ==================== CONFIGURAÇÕES DE DIFICULDADE ====================
+        
+        const DIFFICULTY = {
+            EASY: {
+                name: 'FÁCIL',
+                icon: '🍃',
+                baseSpeed: 3.5,
+                maxSpeed: 6,
+                spawnRate: 70,
+                coinSpawnRate: 45,
+                maxOpponents: 5,
+                opponentSpeed: 0.1,
+                color: '#00ff88'
+            },
+            MEDIUM: {
+                name: 'MÉDIO',
+                icon: '⚡',
+                baseSpeed: 5,
+                maxSpeed: 8,
+                spawnRate: 55,
+                coinSpawnRate: 35,
+                maxOpponents: 7,
+                opponentSpeed: 0.12,
+                color: '#ffd700'
+            },
+            HARD: {
+                name: 'DIFÍCIL',
+                icon: '🔥',
+                baseSpeed: 7,
+                maxSpeed: 11,
+                spawnRate: 40,
+                coinSpawnRate: 25,
+                maxOpponents: 9,
+                opponentSpeed: 0.15,
+                color: '#ff4444'
+            }
+        };
+        
+        let currentDifficulty = DIFFICULTY.EASY;
+        
+        // ==================== THREE.JS SETUP ====================
+        
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0a1030);
+        scene.fog = new THREE.FogExp2(0x0a1030, 0.006);
+        
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 2.5, 6);
+        camera.rotation.x = -0.15;
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        document.body.appendChild(renderer.domElement);
+        
+        // ==================== LUZES ====================
+        
+        const ambientLight = new THREE.AmbientLight(0x404060);
+        scene.add(ambientLight);
+        
+        const mainLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        mainLight.position.set(3, 5, 4);
+        mainLight.castShadow = true;
+        scene.add(mainLight);
+        
+        const backLight = new THREE.PointLight(0x4466ff, 0.3);
+        backLight.position.set(0, 2, -3);
+        scene.add(backLight);
+        
+        // ==================== PISTA ====================
+        
+        const trackMat = new THREE.MeshStandardMaterial({ color: 0x1a1a2e, roughness: 0.5, metalness: 0.3 });
+        const track = new THREE.Mesh(new THREE.PlaneGeometry(7, 200), trackMat);
+        track.rotation.x = -Math.PI / 2;
+        track.position.z = -50;
+        track.receiveShadow = true;
+        scene.add(track);
+        
+        const edgeMat = new THREE.MeshStandardMaterial({ color: 0x3388ff, emissive: 0x004466, emissiveIntensity: 0.3 });
+        const leftEdge = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 200), edgeMat);
+        leftEdge.position.set(-3.7, 0.05, -50);
+        scene.add(leftEdge);
+        
+        const rightEdge = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 200), edgeMat);
+        rightEdge.position.set(3.7, 0.05, -50);
+        scene.add(rightEdge);
+        
+        // Linhas centrais
+        const centerLines = [];
+        for(let i = 0; i < 30; i++) {
+            const lineMat = new THREE.MeshStandardMaterial({ color: 0xffaa44, emissive: 0x442200 });
+            const line = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.05, 1.2), lineMat);
+            line.position.set(0, 0.06, -i * 3.5);
+            line.castShadow = true;
+            scene.add(line);
+            centerLines.push(line);
+        }
+        
+        // ==================== CARRO DO JOGADOR ====================
+        
+        const playerCar = new THREE.Group();
+        
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0xff5566, metalness: 0.7, roughness: 0.3 });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.25, 1.3), bodyMat);
+        body.castShadow = true;
+        body.position.y = 0.12;
+        playerCar.add(body);
+        
+        const roofMat = new THREE.MeshStandardMaterial({ color: 0xcc3355, metalness: 0.8 });
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.18, 0.7), roofMat);
+        roof.position.y = 0.3;
+        playerCar.add(roof);
+        
+        const windowMat = new THREE.MeshStandardMaterial({ color: 0x88aaff, metalness: 0.9 });
+        const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.35), windowMat);
+        windshield.position.set(0, 0.33, 0.4);
+        playerCar.add(windshield);
+        
+        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.5 });
+        const wheelPos = [[-0.45, 0.05, -0.55], [0.45, 0.05, -0.55], [-0.45, 0.05, 0.5], [0.45, 0.05, 0.5]];
+        wheelPos.forEach(pos => {
+            const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 12), wheelMat);
+            wheel.rotation.z = Math.PI / 2;
+            wheel.position.set(pos[0], pos[1], pos[2]);
+            wheel.castShadow = true;
+            playerCar.add(wheel);
+        });
+        
+        const lightMat = new THREE.MeshStandardMaterial({ color: 0xffaa66, emissive: 0xff4400, emissiveIntensity: 0.3 });
+        const leftLight = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), lightMat);
+        leftLight.position.set(-0.28, 0.1, 0.68);
+        playerCar.add(leftLight);
+        
+        const rightLight = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), lightMat);
+        rightLight.position.set(0.28, 0.1, 0.68);
+        playerCar.add(rightLight);
+        
+        playerCar.position.y = 0.15;
+        scene.add(playerCar);
+        
+        // ==================== MOEDAS ====================
+        
+        class Coin {
+            constructor(x, z) {
+                this.group = new THREE.Group();
+                const coinMat = new THREE.MeshStandardMaterial({ color: 0xffaa00, metalness: 0.9, roughness: 0.2, emissive: 0x442200, emissiveIntensity: 0.3 });
+                const coinBody = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.05, 16), coinMat);
+                coinBody.rotation.x = Math.PI / 2;
+                this.group.add(coinBody);
+                const glowMat = new THREE.MeshStandardMaterial({ color: 0xffcc44, emissive: 0xff6600, emissiveIntensity: 0.5, transparent: true, opacity: 0.5 });
+                const glow = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), glowMat);
+                this.group.add(glow);
+                this.group.position.set(x, 0.3, z);
+                scene.add(this.group);
+                this.collected = false;
+            }
+            
+            update() {
+                if(!this.collected) {
+                    this.group.rotation.y += 0.05;
+                    this.group.position.y = 0.3 + Math.sin(Date.now() * 0.005) * 0.08;
+                }
+            }
+            
+            collect() {
+                this.collected = true;
+                scene.remove(this.group);
+            }
+            
+            getPosition() {
+                return { x: this.group.position.x, z: this.group.position.z };
+            }
+        }
+        
+        // ==================== INIMIGOS ====================
+        
+        class Opponent {
+            constructor(x, z, color) {
+                this.group = new THREE.Group();
+                const bodyColor = new THREE.MeshStandardMaterial({ color: color, metalness: 0.5, roughness: 0.4 });
+                const bodyOpp = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.25, 1.3), bodyColor);
+                bodyOpp.castShadow = true;
+                this.group.add(bodyOpp);
+                const roofOpp = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.18, 0.7), new THREE.MeshStandardMaterial({ color: color, metalness: 0.6 }));
+                roofOpp.position.y = 0.3;
+                this.group.add(roofOpp);
+                const wheelMatOpp = new THREE.MeshStandardMaterial({ color: 0x333333 });
+                [[-0.45, 0.05, -0.55], [0.45, 0.05, -0.55], [-0.45, 0.05, 0.5], [0.45, 0.05, 0.5]].forEach(pos => {
+                    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 12), wheelMatOpp);
+                    wheel.rotation.z = Math.PI / 2;
+                    wheel.position.set(pos[0], pos[1], pos[2]);
+                    this.group.add(wheel);
+                });
+                this.group.position.set(x, 0.15, z);
+                scene.add(this.group);
+            }
+            
+            update(z) {
+                this.group.position.z = z;
+            }
+            
+            getPosition() {
+                return { x: this.group.position.x, z: this.group.position.z };
+            }
+            
+            remove() {
+                scene.remove(this.group);
+            }
+        }
+        
+        // ==================== SISTEMA DE PONTUAÇÃO ====================
+        
+        let gameRunning = true;
+        let score = 0;
+        let coins = 0;
+        let multiplier = 1;
+        let multiplierTimer = 0;
+        let speed = currentDifficulty.baseSpeed;
+        let baseSpeed = currentDifficulty.baseSpeed;
+        let playerX = 0;
+        let frameCount = 0;
+        let coinFrameCount = 0;
+        let moveLeft = false;
+        let moveRight = false;
+        
+        const opponents = [];
+        const coinsList = [];
+        
+        const minX = -2.8;
+        const maxX = 2.8;
+        
+        // Partículas
+        const particleCount = 150;
+        const particleGeo = new THREE.BufferGeometry();
+        const particlePositions = new Float32Array(particleCount * 3);
+        
+        for(let i = 0; i < particleCount; i++) {
+            particlePositions[i*3] = (Math.random() - 0.5) * 7;
+            particlePositions[i*3+1] = (Math.random() - 0.5) * 1.5;
+            particlePositions[i*3+2] = (Math.random() - 0.5) * 15 - 7;
+        }
+        
+        particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+        const particleMat = new THREE.PointsMaterial({ color: 0xffaa44, size: 0.04, transparent: true, opacity: 0.6 });
+        const particleSystem = new THREE.Points(particleGeo, particleMat);
+        scene.add(particleSystem);
+        
+        // ==================== FUNÇÕES ====================
+        
+        function updateUI() {
+            document.getElementById('score').textContent = Math.floor(score);
+            document.getElementById('coins').textContent = coins;
+            document.getElementById('multiplier').textContent = multiplier;
+            const speedKmh = Math.floor(speed * 12);
+            document.getElementById('speed').textContent = speedKmh;
+            
+            const multiplierPanel = document.getElementById('multiplierPanel');
+            if(multiplier > 1) {
+                multiplierPanel.style.animation = 'pulse 0.5s';
+                setTimeout(() => { multiplierPanel.style.animation = ''; }, 500);
+            }
+        }
+        
+        function createOpponent() {
+            const x = (Math.random() - 0.5) * 5.2;
+            const colors = [0x44ff66, 0x66aaff, 0xffaa44, 0xff66cc, 0x66ffcc];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            const opponent = new Opponent(x, -25, color);
+            opponents.push(opponent);
+        }
+        
+        function createCoin() {
+            const x = (Math.random() - 0.5) * 5;
+            const coin = new Coin(x, -30);
+            coinsList.push(coin);
+        }
+        
+        function createCollectEffect(x, z) {
+            for(let i = 0; i < 15; i++) {
+                const particleGeo2 = new THREE.BufferGeometry();
+                const positions = new Float32Array(3);
+                positions[0] = x + (Math.random() - 0.5) * 0.5;
+                positions[1] = 0.5 + Math.random() * 0.5;
+                positions[2] = z + (Math.random() - 0.5) * 0.5;
+                particleGeo2.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                const particleMat2 = new THREE.PointsMaterial({ color: 0xffaa00, size: 0.05 });
+                const particle = new THREE.Points(particleGeo2, particleMat2);
+                scene.add(particle);
+                setTimeout(() => scene.remove(particle), 300);
+            }
+        }
+        
+        function checkCollisions() {
+            const playerPos = playerCar.position;
+            
+            for(let i = 0; i < opponents.length; i++) {
+                const opp = opponents[i];
+                const oppPos = opp.getPosition();
+                const distance = Math.abs(playerPos.x - oppPos.x);
+                const zDistance = Math.abs(playerPos.z - oppPos.z);
+                
+                if(distance < 0.85 && zDistance < 1.1) {
+                    return true;
+                }
+            }
+            
+            for(let i = 0; i < coinsList.length; i++) {
+                const coin = coinsList[i];
+                const coinPos = coin.getPosition();
+                const distance = Math.abs(playerPos.x - coinPos.x);
+                const zDistance = Math.abs(playerPos.z - coinPos.z);
+                
+                if(distance < 0.7 && zDistance < 0.9 && !coin.collected) {
+                    coin.collect();
+                    coins++;
+                    
+                    if(coins % 5 === 0 && multiplier < 5) {
+                        multiplier++;
+                        multiplierTimer = 300;
+                    }
+                    
+                    createCollectEffect(coinPos.x, coinPos.z);
+                    updateUI();
+                    coinsList.splice(i, 1);
+                    i--;
+                }
+            }
+            
+            return false;
+        }
+        
+        function updateGame() {
+            if(!gameRunning) return;
+            
+            const moveSpeed = 0.08;
+            if(moveLeft && playerX > minX) playerX -= moveSpeed;
+            if(moveRight && playerX < maxX) playerX += moveSpeed;
+            playerCar.position.x += (playerX - playerCar.position.x) * 0.15;
+            playerCar.rotation.z = playerCar.position.x * -0.08;
+            
+            if(multiplierTimer > 0) {
+                multiplierTimer--;
+                if(multiplierTimer <= 0 && multiplier > 1) {
+                    multiplier = 1;
+                    updateUI();
+                }
+            }
+            
+            for(let i = 0; i < opponents.length; i++) {
+                const newZ = opponents[i].getPosition().z + speed * currentDifficulty.opponentSpeed;
+                opponents[i].update(newZ);
+                
+                if(opponents[i].getPosition().z > 4) {
+                    opponents[i].remove();
+                    opponents.splice(i, 1);
+                    const pointsGained = 10 * multiplier;
+                    score += pointsGained;
+                    updateUI();
+                    i--;
+                }
+            }
+            
+            for(let i = 0; i < coinsList.length; i++) {
+                const newZ = coinsList[i].getPosition().z + speed * 0.12;
+                coinsList[i].group.position.z = newZ;
+                coinsList[i].update();
+                
+                if(coinsList[i].getPosition().z > 4) {
+                    coinsList[i].collect();
+                    coinsList.splice(i, 1);
+                    i--;
+                }
+            }
+            
+            frameCount++;
+            const spawnRate = Math.max(40, currentDifficulty.spawnRate - Math.floor(speed * 1.2));
+            if(frameCount >= spawnRate && opponents.length < currentDifficulty.maxOpponents) {
+                frameCount = 0;
+                createOpponent();
+            }
+            
+            coinFrameCount++;
+            const coinSpawnRate = Math.max(25, currentDifficulty.coinSpawnRate - Math.floor(speed * 1));
+            if(coinFrameCount >= coinSpawnRate && coinsList.length < 8) {
+                coinFrameCount = 0;
+                createCoin();
+            }
+            
+            if(score > 0 && score % 400 === 0 && baseSpeed < currentDifficulty.maxSpeed) {
+                baseSpeed += 0.2;
+                speed = baseSpeed;
+            }
+            
+            centerLines.forEach(line => {
+                line.position.z += speed * 0.1;
+                if(line.position.z > 2) line.position.z = -85;
+            });
+            
+            const positions = particleSystem.geometry.attributes.position.array;
+            for(let i = 0; i < particleCount; i++) {
+                positions[i*3+2] += speed * 0.06;
+                if(positions[i*3+2] > 8) {
+                    positions[i*3+2] = -8;
+                    positions[i*3] = (Math.random() - 0.5) * 7;
+                }
+            }
+            particleSystem.geometry.attributes.position.needsUpdate = true;
+            
+            camera.position.y += (2.5 + (speed - baseSpeed) * 0.1 - camera.position.y) * 0.05;
+            
+            if(checkCollisions()) {
+                gameRunning = false;
+                showGameOver();
+            }
+        }
+        
+        function showGameOver() {
+            const gameOverDiv = document.createElement('div');
+            gameOverDiv.className = 'game-over-screen';
+            gameOverDiv.innerHTML = `
+                <div class="game-over-box">
+                    <h1>🏁 GAME OVER 🏁</h1>
+                    <p>⭐ Pontuação: ${Math.floor(score)}</p>
+                    <p>🪙 Moedas: ${coins}</p>
+                    <p>✨ Multiplicador máximo: x${multiplier}</p>
+                    <p>🎮 Dificuldade: ${currentDifficulty.icon} ${currentDifficulty.name}</p>
+                    <div class="button-group">
+                        <button class="restart-btn" onclick="location.reload()">🔄 JOGAR NOVAMENTE</button>
+                        <button class="menu-btn" id="menuBtn">🏠 MENU</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(gameOverDiv);
+            
+            document.getElementById('menuBtn').addEventListener('click', () => {
+                location.reload();
+            });
+        }
+        
+        // ==================== CONTROLES ====================
+        
+        function initControls() {
+            const leftBtn = document.getElementById('leftBtn');
+            const rightBtn = document.getElementById('rightBtn');
+            
+            leftBtn.addEventListener('touchstart', (e) => { e.preventDefault(); moveLeft = true; });
+            leftBtn.addEventListener('touchend', () => { moveLeft = false; });
+            leftBtn.addEventListener('mousedown', () => { moveLeft = true; });
+            leftBtn.addEventListener('mouseup', () => { moveLeft = false; });
+            
+            rightBtn.addEventListener('touchstart', (e) => { e.preventDefault(); moveRight = true; });
+            rightBtn.addEventListener('touchend', () => { moveRight = false; });
+            rightBtn.addEventListener('mousedown', () => { moveRight = true; });
+            rightBtn.addEventListener('mouseup', () => { moveRight = false; });
+            
+            window.addEventListener('keydown', (e) => {
+                if(e.key === 'ArrowLeft') moveLeft = true;
+                if(e.key === 'ArrowRight') moveRight = true;
+            });
+            window.addEventListener('keyup', (e) => {
+                if(e.key === 'ArrowLeft') moveLeft = false;
+                if(e.key === 'ArrowRight') moveRight = false;
+            });
+        }
+        
+        // ==================== TELA DE DIFICULDADE ====================
+        
+        function showDifficultyScreen() {
+            const diffDiv = document.createElement('div');
+            diffDiv.className = 'difficulty-screen';
+            diffDiv.innerHTML = `
+                <div class="difficulty-box">
+                    <h1>🏎️ RACING CRUISE 🏎️</h1>
+                    <p>Selecione o nível de dificuldade</p>
+                    <div class="difficulty-options">
+                        <div class="difficulty-btn easy" data-diff="easy">
+                            <span>🍃 FÁCIL</span>
+                            <span class="difficulty-desc">Mais lento, mais moedas</span>
+                        </div>
+                        <div class="difficulty-btn medium" data-diff="medium">
+                            <span>⚡ MÉDIO</span>
+                            <span class="difficulty-desc">Equilibrado, desafiador</span>
+                        </div>
+                        <div class="difficulty-btn hard" data-diff="hard">
+                            <span>🔥 DIFÍCIL</span>
+                            <span class="difficulty-desc">Muito rápido, difícil!</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(diffDiv);
+            
+            document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const diff = btn.dataset.diff;
+                    if(diff === 'easy') currentDifficulty = DIFFICULTY.EASY;
+                    if(diff === 'medium') currentDifficulty = DIFFICULTY.MEDIUM;
+                    if(diff === 'hard') currentDifficulty = DIFFICULTY.HARD;
+                    
+                    document.getElementById('difficultyBadge').innerHTML = `${currentDifficulty.icon} ${currentDifficulty.name}`;
+                    document.getElementById('difficultyBadge').style.borderColor = currentDifficulty.color;
+                    
+                    diffDiv.remove();
+                    
+                    document.getElementById('uiContainer').style.display = 'block';
+                    document.getElementById('touchArea').style.display = 'flex';
+                    
+                    // Inicializar jogo
+                    speed = currentDifficulty.baseSpeed;
+                    baseSpeed = currentDifficulty.baseSpeed;
+                    
+                    initControls();
+                    
+                    for(let i = 0; i < 3; i++) {
+                        setTimeout(() => createOpponent(), i * 800);
+                    }
+                    setTimeout(() => createCoin(), 1000);
+                    setTimeout(() => createCoin(), 2000);
+                    
+                    animate();
+                });
+            });
+        }
+        
+        // ==================== ANIMAÇÃO ====================
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            updateGame();
+            
+            playerCar.children.forEach(child => {
+                if(child.geometry && child.geometry.type === 'CylinderGeometry') {
+                    child.rotation.x += speed * 0.08;
+                }
+            });
+            
+            renderer.render(scene, camera);
+        }
+        
+        // Iniciar
+        showDifficultyScreen();
+        
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        
+        console.log('🚗 Racing Cruise - Selecione a dificuldade!');
+    </script>
+</body>
+</html>
